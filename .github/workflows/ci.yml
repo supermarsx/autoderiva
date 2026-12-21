@@ -40,18 +40,34 @@ jobs:
     strategy:
       matrix:
         include:
-          - shell: powershell
-            edition: Desktop
-          - shell: pwsh
-            edition: Core
+          - edition: Desktop
+          - edition: Core
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Parse PowerShell source and run offline previews
-        shell: ${{ matrix.shell }}
+      - name: Parse and preview with Windows PowerShell
+        if: matrix.edition == 'Desktop'
+        shell: powershell
         env:
-          EXPECTED_EDITION: ${{ matrix.edition }}
+          EXPECTED_EDITION: Desktop
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSEdition -ne $env:EXPECTED_EDITION) { throw 'Unexpected PowerShell edition.' }
+          $scripts = @(Get-ChildItem scripts, dev-scripts, tests -Filter '*.ps1' -File -Recurse)
+          if ($scripts.Count -eq 0) { throw 'No PowerShell files were found.' }
+          foreach ($script in $scripts) {
+              $tokens = $null
+              $parseErrors = $null
+              $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$parseErrors)
+              if ($parseErrors.Count) { throw "$($script.Name): $parseErrors" }
+          }
+          .\dev-scripts\Test-PreviewSafety.ps1
+      - name: Parse and preview with PowerShell 7
+        if: matrix.edition == 'Core'
+        shell: pwsh
+        env:
+          EXPECTED_EDITION: Core
         run: |
           $ErrorActionPreference = 'Stop'
           if ($PSVersionTable.PSEdition -ne $env:EXPECTED_EDITION) { throw 'Unexpected PowerShell edition.' }
