@@ -60,7 +60,7 @@ Describe 'Driver Matching Logic' {
             # Use -AllDevices to bypass config logic and ensure we test basic retrieval
             $result = @(Get-SystemHardware -AllDevices)
             
-            Assert-MockCalled Get-PnpDevice
+            Should -Invoke -CommandName Get-PnpDevice
 
             $result.Count | Should -Be 2
             $result | Should -Contain 'ID1'
@@ -79,7 +79,7 @@ Describe 'Driver Matching Logic' {
 
             $result = @(Get-SystemHardware)
             
-            Assert-MockCalled Get-MissingDriverDevicesDirect
+            Should -Invoke -CommandName Get-MissingDriverDevicesDirect
 
             $result.Count | Should -Be 1
             $result[0] | Should -Be 'BADDEV'

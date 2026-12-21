@@ -8,7 +8,8 @@ $Script:Test_InvokeConcurrentDownload = { param($FileList, $MaxConcurrency, $Tes
 $temp = Join-Path $env:TEMP ('autoderiva_test_' + (Get-Random))
 New-Item -ItemType Directory -Path $temp | Out-Null
 $res = Install-Driver -DriverMatches $drivers -TempDir $temp
-Write-Host "RES TYPE:" ($null -ne $res ? $res.GetType().FullName : '<null>')
+$resultType = if ($null -ne $res) { $res.GetType().FullName } else { '<null>' }
+Write-Host "RES TYPE:" $resultType
 Write-Host "RES COUNT:" ($res | Measure-Object | Select-Object -ExpandProperty Count)
 Write-Host "STATS DriversSkipped:" $Script:Stats.DriversSkipped
 Remove-Item -Path $temp -Recurse -Force -ErrorAction SilentlyContinue

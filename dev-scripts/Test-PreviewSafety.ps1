@@ -8,20 +8,13 @@ if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Installer scri
 
 # The test only runs inspection modes. Any attempted side effect fails the test.
 $sideEffects = [System.Collections.Generic.List[string]]::new()
-function Stop-PreviewSideEffect {
-    param([string]$Name)
-    $sideEffects.Add($Name)
-    throw "Preview attempted a side effect ($Name)."
+foreach ($command in @('Start-Process', 'Invoke-WebRequest', 'Invoke-RestMethod', 'Remove-Item', 'New-Item', 'Out-File', 'Set-Content', 'Add-Content', 'Get-CimInstance')) {
+    $stub = {
+        $sideEffects.Add($command)
+        throw "Preview attempted a side effect ($command)."
+    }.GetNewClosure()
+    Set-Item -Path "Function:script:$command" -Value $stub
 }
-function Start-Process { Stop-PreviewSideEffect 'Start-Process' }
-function Invoke-WebRequest { Stop-PreviewSideEffect 'Invoke-WebRequest' }
-function Invoke-RestMethod { Stop-PreviewSideEffect 'Invoke-RestMethod' }
-function Remove-Item { Stop-PreviewSideEffect 'Remove-Item' }
-function New-Item { Stop-PreviewSideEffect 'New-Item' }
-function Out-File { Stop-PreviewSideEffect 'Out-File' }
-function Set-Content { Stop-PreviewSideEffect 'Set-Content' }
-function Add-Content { Stop-PreviewSideEffect 'Add-Content' }
-function Get-CimInstance { Stop-PreviewSideEffect 'Get-CimInstance' }
 
 $preview = & $entry -DryRun -CleanLogs -EnableLogging -ConfigUrl 'https://example.invalid/config.json'
 if (($preview -join "`n") -notmatch 'No devices were scanned and no changes were made') {

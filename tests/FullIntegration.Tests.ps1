@@ -89,10 +89,10 @@ drivers/test/driver.inf,drivers/test/driver.sys,dummyhash,100
 
         It 'Runs Main() and successfully installs one driver' {
             Main
-            Assert-MockCalled Get-SystemHardware -Times 1
-            Assert-MockCalled Get-RemoteCsv -Times 2 
-            Assert-MockCalled Invoke-DownloadFile -Exactly 2
-            Assert-MockCalled Start-Process -Times 1
+            Should -Invoke -CommandName Get-SystemHardware -Times 1
+            Should -Invoke -CommandName Get-RemoteCsv -Times 2 
+            Should -Invoke -CommandName Invoke-DownloadFile -Times 2 -Exactly
+            Should -Invoke -CommandName Start-Process -Times 1
         }
     }
 }

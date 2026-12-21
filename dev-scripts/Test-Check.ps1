@@ -13,7 +13,7 @@
 $ErrorActionPreference = "Stop"
 
 # Ensure Pester is imported to access [PesterConfiguration]
-Import-Module Pester -ErrorAction Stop
+Import-Module Pester -RequiredVersion 5.7.1 -ErrorAction Stop
 
 $repoRoot = (Resolve-Path "$PSScriptRoot\..").Path
 $testsPath = Join-Path $repoRoot "tests"

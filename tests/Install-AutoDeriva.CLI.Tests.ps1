@@ -28,8 +28,10 @@ Describe 'Install-AutoDeriva CLI and Config Parsing' {
         }
     }
 
-    It 'Prints valid JSON for -ShowConfig' -Pending {
-        Write-Host "TEST: Prints valid JSON for -ShowConfig (pending due to flakiness)"
+    It 'Prints valid JSON for -ShowConfig' {
+        $config = Get-AutoDerivaEffectiveConfig -ScriptFile $script:ScriptFile -Params @{ ShowConfig = $true; DryRun = $true }
+        $config | Should -Not -BeNullOrEmpty
+        $config.PSObject.Properties.Name | Should -Contain 'MaxConcurrentDownloads'
     }
 
     It 'Respects -MaxConcurrentDownloads override' {

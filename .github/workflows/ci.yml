@@ -38,6 +38,7 @@ jobs:
     name: Offline preview (Windows and PowerShell)
     runs-on: windows-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - edition: Desktop
@@ -89,7 +90,7 @@ jobs:
       - name: Install Pester
         shell: pwsh
         run: |
-          Install-Module -Name Pester -Force -SkipPublisherCheck -Scope CurrentUser
+          Install-Module -Name Pester -RequiredVersion 5.7.1 -Repository PSGallery -Force -Scope CurrentUser
       - name: Run Tests
         shell: pwsh
         run: .\dev-scripts\Test-Check.ps1

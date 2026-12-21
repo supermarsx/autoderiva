@@ -52,8 +52,8 @@ Describe 'Registry Helper Functions' {
 
             Set-AutoDerivaRegistryDword -Path 'HKCU:\Test' -Name 'Dword1' -Value 1
 
-            Assert-MockCalled New-Item -Times 1 -ParameterFilter { $Path -eq 'HKCU:\Test' }
-            Assert-MockCalled New-ItemProperty -Times 1
+            Should -Invoke -CommandName New-Item -Times 1 -ParameterFilter { $Path -eq 'HKCU:\Test' }
+            Should -Invoke -CommandName New-ItemProperty -Times 1
         }
 
         It 'Sets value using New-ItemProperty' {
@@ -62,7 +62,7 @@ Describe 'Registry Helper Functions' {
 
             Set-AutoDerivaRegistryDword -Path 'HKCU:\Test' -Name 'Val' -Value 99
 
-            Assert-MockCalled New-ItemProperty -Times 1 -ParameterFilter { 
+            Should -Invoke -CommandName New-ItemProperty -Times 1 -ParameterFilter { 
                 $Path -eq 'HKCU:\Test' -and 
                 $Name -eq 'Val' -and 
                 $Value -eq 99 -and 
@@ -83,8 +83,8 @@ Describe 'Registry Helper Functions' {
             Set-AutoDerivaRegistryDword -Path 'HKCU:\Orig' -Name 'Val' -Value 1
 
             # Should call New-ItemProperty twice: once for redirected, once for fallback
-            Assert-MockCalled New-ItemProperty -Times 2
-            Assert-MockCalled Write-AutoDerivaLog -ParameterFilter { $Status -eq 'INFO' -and $Message -like '*fallback*' }
+            Should -Invoke -CommandName New-ItemProperty -Times 2
+            Should -Invoke -CommandName Write-AutoDerivaLog -ParameterFilter { $Status -eq 'INFO' -and $Message -like '*fallback*' }
         }
         
         It 'Logs warning if UnauthorizedAccessException occurs without redirection' {
@@ -95,8 +95,8 @@ Describe 'Registry Helper Functions' {
 
             Set-AutoDerivaRegistryDword -Path 'HKCU:\Orig' -Name 'Val' -Value 1
 
-            Assert-MockCalled New-ItemProperty -Times 1
-            Assert-MockCalled Write-AutoDerivaLog -ParameterFilter { $Status -eq 'WARN' -and $Message -like '*Insufficient permissions*' }
+            Should -Invoke -CommandName New-ItemProperty -Times 1
+            Should -Invoke -CommandName Write-AutoDerivaLog -ParameterFilter { $Status -eq 'WARN' -and $Message -like '*Insufficient permissions*' }
         }
     }
 }

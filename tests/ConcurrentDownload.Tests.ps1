@@ -26,7 +26,7 @@ Describe 'Download Logic' {
 
             Invoke-ConcurrentDownload -FileList $fileList -MaxConcurrency 1 -TestMode
 
-            Assert-MockCalled Invoke-DownloadFile -Times 2
+            Should -Invoke -CommandName Invoke-DownloadFile -Times 2
             $Script:Stats.FilesDownloaded | Should -Be 2
             $Script:Stats.FilesDownloadFailed | Should -Be 0
         }
@@ -45,7 +45,7 @@ Describe 'Download Logic' {
 
             Invoke-ConcurrentDownload -FileList $fileList -MaxConcurrency 1 -TestMode
 
-            Assert-MockCalled Invoke-DownloadFile -Times 2
+            Should -Invoke -CommandName Invoke-DownloadFile -Times 2
             $Script:Stats.FilesDownloaded | Should -Be 1
             $Script:Stats.FilesDownloadFailed | Should -Be 1
         }
@@ -60,9 +60,8 @@ Describe 'Download Logic' {
 
             Invoke-ConcurrentDownload -FileList $fileList -MaxConcurrency 1 -TestMode
             
-            # Verification using Pester 5 'Should -Invoke' is not always reliable if Mock scope differs, 
-            # so we trust the Mock implementation or use Assert-MockCalled
-            Assert-MockCalled Write-AutoDerivaLog -ParameterFilter { $Status -eq 'WARN' -and $Message -like '*Failed to download*' }
+            # Verify the warning in the same scope as the mock.
+            Should -Invoke -CommandName Write-AutoDerivaLog -ParameterFilter { $Status -eq 'WARN' -and $Message -like '*Failed to download*' }
         }
     }
 }

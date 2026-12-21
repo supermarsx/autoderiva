@@ -75,35 +75,10 @@ Describe 'Edge Case Tests' {
             $badConfigPath = Join-Path $TestDrive 'bad_config.json'
             "{ 'Invalid JSON': missing_quotes }" | Set-Content $badConfigPath
             
-            # Expect script to throw or error out when loading config
-            # Script calls Load-Configuration
-            
-            # We can just verify it fails to run
-            try {
-                # We need to run it in a new scope/process to ensure it fails fresh
-                # But creating a new process makes Pester coverage/mocking hard.
-                # Since we want to test behavior, checking exit code via -ErrorAction Stop is tricky for scripts.
-                
-                # We expect the script to catch the error, log a warning, and likely continue with defaults?
-                # The log said: "WARNING: Failed to parse config... Ignoring."
-                # So it DOES NOT fail. It falls back to defaults.
-                
-                & $script:ScriptFile -ConfigPath $badConfigPath -ErrorAction Stop -DryRun 2>&1
-                
-                # If we are here, it didn't throw specific error, which matches "Ignoring".
-                # So we should assertions that it ignored it.
-                $success = $true
-            }
-            catch {
-                $errorMsg = $_.Exception.Message
-                $success = $false
-            }
-            
-            # If it ignores bad config, success is TRUE, but we should check if it logged the warning.
-            # Capturing warning stream:
-            $warnings = & $script:ScriptFile -ConfigPath $badConfigPath -DryRun 3>&1 2>&1
-            
-            $warnings | Should -Match "Failed to parse config"
+            $result = & $script:ScriptFile -ConfigPath $badConfigPath -DryRun -ShowConfig 3>&1
+            $warnings = @($result | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+            ($warnings -join "`n") | Should -Match 'Failed to parse config'
+            ($result -join "`n") | Should -Match 'AUTODERIVA::CONFIG::'
         }
         
         It 'Handles missing Config Defaults file' {
