@@ -100,12 +100,23 @@ param(
     [Alias('?')][switch]$Help
 )
 
+$inspectionOnly = $DryRun -or $Help -or $ShowConfig
+$offlineInspection = $DryRun -or $Help -or ($ShowConfig -and -not $ConfigUrl)
+
+# A preview never reaches elevation, downloads, the workspace, or the execution path.
+if ($DryRun -and -not ($Help -or $ShowConfig)) {
+    Write-Output 'AutoDeriva dry run: offline preview only.'
+    Write-Output 'A normal run can scan devices, fetch packages, install drivers, and change Windows settings.'
+    Write-Output 'No devices were scanned and no changes were made.'
+    return
+}
+
 # ---------------------------------------------------------------------------
 # 1. AUTO-ELEVATION
 # ---------------------------------------------------------------------------
 # During automated tests, setting the AUTODERIVA_TEST env var to '1' will skip
 # the auto-elevation behavior so tests can run non-interactively.
-if ($env:AUTODERIVA_TEST -ne '1') {
+if (-not $inspectionOnly -and $env:AUTODERIVA_TEST -ne '1') {
     if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole] "Administrator")) {
         Write-Host "Requesting administrative privileges..." -ForegroundColor Yellow
         $noExit = ($env:AUTODERIVA_NOEXIT -eq '1')
@@ -199,12 +210,12 @@ if ($env:AUTODERIVA_TEST -ne '1') {
         exit
     }
 }
-else {
+elseif ($env:AUTODERIVA_TEST -eq '1') {
     Write-Verbose "AUTODERIVA_TEST set - skipping auto-elevation for test environment."
 }
 
 # Set Console Colors / clear screen (skip during tests to avoid VS Code hangs/flaky terminal behavior)
-if ($env:AUTODERIVA_TEST -ne '1') {
+if (-not $inspectionOnly -and $env:AUTODERIVA_TEST -ne '1') {
     try {
         $Host.UI.RawUI.BackgroundColor = "DarkBlue"
         $Host.UI.RawUI.ForegroundColor = "White"
@@ -217,7 +228,9 @@ if ($env:AUTODERIVA_TEST -ne '1') {
 }
 
 # Ensure TLS 1.2 is enabled for web requests (Crucial for GitHub and modern APIs on older PS/Windows)
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+if (-not $offlineInspection) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+}
 
 $ErrorActionPreference = "Stop"
 $Script:RepoRoot = (Resolve-Path "$PSScriptRoot\..").Path
@@ -694,7 +707,7 @@ if (Test-Path $ConfigDefaultsFile) {
         Write-Warning "Failed to parse local defaults. Using internal defaults."
     }
 }
-else {
+elseif (-not $offlineInspection) {
     # Try to fetch remote defaults
     $RemoteConfigUrl = "https://raw.githubusercontent.com/supermarsx/autoderiva/main/config.defaults.json"
     Write-Host "Local defaults not found. Attempting to fetch remote defaults from $RemoteConfigUrl..." -ForegroundColor Cyan
@@ -774,7 +787,7 @@ if ($PSBoundParameters.ContainsKey('ConfigUrl') -and $ConfigUrl) {
     $remoteOverrideUrl = $ConfigUrl
 }
 
-if ($remoteOverrideUrl) {
+if ($remoteOverrideUrl -and -not $offlineInspection) {
     # In test mode, skip remote config fetch unless explicitly requested via -ConfigUrl
     if ($env:AUTODERIVA_TEST -eq '1' -and -not $PSBoundParameters.ContainsKey('ConfigUrl')) {
         Write-Verbose "AUTODERIVA_TEST set - skipping remote config override fetch (RemoteConfigUrl)."
@@ -889,7 +902,8 @@ if ($PSBoundParameters.Count -gt 0) {
     }
 
     if ($PSBoundParameters.ContainsKey('ShowConfig')) {
-        Write-Host "Effective configuration:" -ForegroundColor Cyan
+        if ($offlineInspection) { Write-Host "Effective configuration (local only; remote overrides not fetched):" -ForegroundColor Cyan }
+        else { Write-Host "Effective configuration:" -ForegroundColor Cyan }
         # Write JSON to stdout with a stable prefix so it can be captured reliably by tools/tests
         $json = $Config | ConvertTo-Json -Depth 5
         Write-Output "AUTODERIVA::CONFIG::$json"
@@ -959,7 +973,7 @@ Options:
     -ShowAllStats                Show all counters including zeros (default: disabled).
 
     -ShowConfig                 Print the effective configuration and exit (default: disabled).
-    -DryRun                     Dry run (no downloads or installs; default: disabled).
+    -DryRun                     Offline preview; no scan, elevation, downloads, or changes.
     -Help, -?                   Show this help message and exit.
 "@
         Write-Host $helpText

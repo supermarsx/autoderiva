@@ -31,4 +31,8 @@ if ([string]::IsNullOrWhiteSpace($verbosity)) {
 }
 $config.Output.Verbosity = $verbosity
 
-Invoke-Pester -Configuration $config
+$config.Run.PassThru = $true
+$result = Invoke-Pester -Configuration $config
+if ($null -eq $result -or $result.Result -ne 'Passed' -or $result.TotalCount -lt 1 -or $result.FailedCount -ne 0) {
+    throw 'Pester did not complete successfully with at least one test.'
+}

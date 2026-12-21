@@ -34,6 +34,37 @@ jobs:
         shell: pwsh
         run: .\dev-scripts\Batch-Check.ps1 -Mode Lint
 
+  preview:
+    name: Offline preview (Windows and PowerShell)
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - shell: powershell
+            edition: Desktop
+          - shell: pwsh
+            edition: Core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse PowerShell source and run offline previews
+        shell: ${{ matrix.shell }}
+        env:
+          EXPECTED_EDITION: ${{ matrix.edition }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSEdition -ne $env:EXPECTED_EDITION) { throw 'Unexpected PowerShell edition.' }
+          $scripts = @(Get-ChildItem scripts, dev-scripts, tests -Filter '*.ps1' -File -Recurse)
+          if ($scripts.Count -eq 0) { throw 'No PowerShell files were found.' }
+          foreach ($script in $scripts) {
+              $tokens = $null
+              $parseErrors = $null
+              $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$parseErrors)
+              if ($parseErrors.Count) { throw "$($script.Name): $parseErrors" }
+          }
+          .\dev-scripts\Test-PreviewSafety.ps1
+
   test:
     name: Test Check
     runs-on: windows-latest
