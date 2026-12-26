@@ -33,7 +33,8 @@ function Find-AssociatedInf {
     $associatedInf = $null
     
     while ($true) {
-        $infFiles = Get-ChildItem -Path $currentDir.FullName -Filter "*.inf" -File
+        $infFiles = Get-ChildItem -LiteralPath $currentDir.FullName -File |
+            Where-Object Extension -eq ".inf" | Sort-Object FullName
         if ($infFiles) {
             # Found one or more INFs. Use the first one or join them.
             $associatedInf = ($infFiles | ForEach-Object { $_.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/') }) -join ";"
@@ -69,7 +70,9 @@ function Main {
         return
     }
 
-    $files = Get-ChildItem -Path $driversPath -Recurse -File
+    $files = Get-ChildItem -LiteralPath $driversPath -Recurse -File |
+        Where-Object { -not $_.Name.StartsWith(".") -and $_.Extension -ne ".log" } |
+        Sort-Object FullName
     $results = @()
 
     foreach ($file in $files) {
@@ -81,11 +84,13 @@ function Main {
             $sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash
         }
         catch {
-            Write-Warning "Failed to compute SHA256 for $($file.FullName): $_"
-            $sha256 = $null
+            throw "Failed to compute SHA256 for $($file.FullName): $_"
         }
         
+        if ($sha256 -notmatch '^[0-9A-Fa-f]{64}$') { throw "Missing SHA256 for $relPath" }
         $associatedInf = Find-AssociatedInf -File $file -DriversPath $driversPath -RepoRoot $repoRoot
+
+        if (-not $associatedInf) { Write-Warning "No associated INF for $relPath" }
 
         $results += [PSCustomObject]@{
             RelativePath  = $relPath

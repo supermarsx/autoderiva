@@ -52,8 +52,8 @@ function Get-InfData {
     param($InfFile, $RepoRoot)
     
     try {
-        $content = Get-Content -Path $InfFile.FullName -ErrorAction Stop
-        $text = $content -join "`n"
+        $content = Get-Content -LiteralPath $InfFile.FullName -Raw -ErrorAction Stop
+        $text = [string]$content
 
         # Extract Basic Info
         $class = Get-InfValue -Text $text -Key "Class"
@@ -72,14 +72,19 @@ function Get-InfData {
         }
 
         # Extract Hardware IDs (Simple heuristic scan)
-        $hwidPattern = "(PCI|USB|ACPI|HID|HDAUDIO|BTH|DISPLAY|INTELAUDIO)\\[A-Za-z0-9_&-]+"
+        $hwidPattern = '(?<![A-Z0-9_])(?:PCI|USB|ACPI|HID|HDAUDIO|BTH|BTHENUM|DISPLAY|INTELAUDIO|MEDIA|ROOT)\\[A-Z0-9_&{}.\-]+(?:\\[A-Z0-9_&{}.\-]+)*'
         $hwids = [Regex]::Matches($text, $hwidPattern, "IgnoreCase") | 
-        ForEach-Object { $_.Value.ToUpper() } | 
+        ForEach-Object { $_.Value.ToUpperInvariant() } | 
         Select-Object -Unique
+
+        $relativePath = $InfFile.FullName.Substring($RepoRoot.Length + 1)
+        $parts = $relativePath -split '[/\\]'
+        $model = if ($parts.Count -gt 2) { $parts[1] } else { '' }
 
         return [PSCustomObject]@{
             FileName    = $InfFile.Name
-            InfPath     = $InfFile.FullName.Substring($RepoRoot.Length + 1) # Renamed to InfPath for clarity
+            InfPath     = $relativePath
+            ModelName   = $model
             Class       = $class
             Provider    = $provider
             Date        = $date
@@ -88,8 +93,7 @@ function Get-InfData {
         }
     }
     catch {
-        Write-Warning "Failed to process $($InfFile.Name): $_"
-        return $null
+        throw "Failed to process $($InfFile.Name): $_"
     }
 }
 
@@ -109,7 +113,8 @@ function Main {
         return
     }
 
-    $infFiles = Get-ChildItem -Path $driversPath -Recurse -Filter "*.inf"
+    $infFiles = Get-ChildItem -LiteralPath $driversPath -Recurse -File |
+        Where-Object Extension -eq ".inf" | Sort-Object FullName
     $results = @()
 
     foreach ($inf in $infFiles) {

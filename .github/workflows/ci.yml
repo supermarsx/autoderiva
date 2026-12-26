@@ -64,6 +64,7 @@ jobs:
               if ($parseErrors.Count) { throw "$($script.Name): $parseErrors" }
           }
           .\dev-scripts\Test-PreviewSafety.ps1
+          .\dev-scripts\Test-DriverCatalog.ps1
       - name: Parse and preview with PowerShell 7
         if: matrix.edition == 'Core'
         shell: pwsh
@@ -81,6 +82,7 @@ jobs:
               if ($parseErrors.Count) { throw "$($script.Name): $parseErrors" }
           }
           .\dev-scripts\Test-PreviewSafety.ps1
+          .\dev-scripts\Test-DriverCatalog.ps1
 
   test:
     name: Test Check
