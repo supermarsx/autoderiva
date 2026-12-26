@@ -51,7 +51,8 @@ DriverVer=01/01/2025,1.2.3.4
 
     $before = [System.IO.File]::ReadAllText($manifestPath)
     $failed = & {
-        function Get-FileHash { throw 'Synthetic hash error' }
+        function Invoke-SyntheticHashFailure { throw 'Synthetic hash error' }
+        Set-Alias -Name Get-FileHash -Value Invoke-SyntheticHashFailure -Scope Local
         try {
             & (Join-Path $scripts 'Get-DriverFileManifest.ps1') | Out-Null
             $false
